@@ -1,69 +1,86 @@
-# Part 4 findings
+# Findings — Part 4 debug lab
 
-> **Status:** Waiting for the original lab handout and a real Docker/kind debugging session. Do not replace the placeholders below with invented output. Start `script -q part4-session.log` before running `./scenario.sh up`.
+Fill in one entry per defect you find. Paste the *actual* output you saw —
+we cross-check it against your session recording and your git diff, and the
+diagnostic path matters more to us than the fix itself.
 
-Repeat this section for each of the six independent defects.
-
-## Defect 1 — `<short title>`
-
-### Symptom and actual output
-
-Command:
-
-```bash
-# exact command run
-```
-
-Output:
-
-```text
-# exact output observed on the real cluster
-```
-
-### Cause
-
-`<Kubernetes object or configuration responsible, and why>`
-
-### How I found it
-
-`<diagnostic sequence, including dead ends if relevant>`
-
-### Fix
-
-`<exact change made under lab/broken-chart/>`
-
-### Verification
-
-Command:
-
-```bash
-# exact verification command
-```
-
-Output:
-
-```text
-# exact successful output
-```
+Before you start investigating, begin recording:
+`script -q part4-session.log` (or `asciinema rec part4-session.cast`), and
+commit that file alongside this one.
 
 ---
 
-## Defect 2 — `<short title>`
+## Defect 1
 
-Use the same Symptom → Cause → How I found it → Fix → Verification structure.
+**Symptom** (what you observed — paste the real command output):
 
-## Defect 3 — `<short title>`
+**Cause** (the actual root cause, not the symptom restated):
 
-Use the same structure with real output.
+**Fix** (what you changed, and why this over alternatives):
 
-## Defect 4 — `<short title>`
+**How I found it** (the sequence of commands/reasoning that led you here):
 
-Use the same structure with real output.
+---
 
-## Defect 5 — `<short title>`
+## Defect 2
 
-Use the same structure with real output.
+**Symptom:**
 
-## Defect 6 — `<short title>`
+**Cause:**
 
-Use the same structure with real output, then include the final complete `./scenario.sh verify` result.
+**Fix:**
+
+**How I found it:**
+
+---
+
+## Defect 3
+
+**Symptom:**
+
+**Cause:**
+
+**Fix:**
+
+**How I found it:**
+
+---
+
+## Defect 4
+
+**Symptom:**
+
+**Cause:**
+
+**Fix:**
+
+**How I found it:**
+
+---
+
+## Defect 5
+
+**Symptom:**
+
+**Cause:**
+
+**Fix:**
+
+**How I found it:**
+
+---
+
+## Defect 6
+
+**Symptom:**
+
+**Cause:**
+
+**Fix:**
+
+**How I found it:**
+
+---
+
+If you ran out of time on any defect, say so here and describe what you would
+have tried next — that section is read carefully and counts in your favour.
