@@ -17,29 +17,34 @@ spec:
         {{- include "lab.labels" . | nindent 8 }}
     spec:
       containers:
-        - name: worker
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
-          ports:
-            - name: http
-              containerPort: {{ .Values.common.port }}
-          env:
-            {{- range $name, $value := .Values.worker.env }}
-            - name: {{ $name }}
-              value: {{ $value | quote }}
-            {{- end }}
-          readinessProbe:
-            httpGet:
-              path: /healthz
-              port: {{ .Values.common.port }}
-            initialDelaySeconds: 3
-            periodSeconds: 5
-            timeoutSeconds: 3
-          securityContext:
-            runAsNonRoot: true
-            readOnlyRootFilesystem: true
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop: ["ALL"]
-          resources:
-            {{- toYaml .Values.worker.resources | nindent 12 }}
+      - name: worker
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: {{ .Values.common.port }}
+        env:
+        {{- range $name, $value := .Values.worker.env }}
+        - name: {{ $name }}
+          value: {{ $value | quote }}
+        {{- end }}
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: {{ .Values.common.port }}
+          initialDelaySeconds: 3
+          periodSeconds: 5
+          timeoutSeconds: 3
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        resources:
+{{- toYaml .Values.worker.resources | nindent 10 }}
+      volumes:
+      - name: tmp
+        emptyDir: {}

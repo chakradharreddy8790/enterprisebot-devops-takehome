@@ -1,0 +1,561 @@
+Script started on 2026-12-04 13:05:57+00:00 [TERM="xterm-256color" TTY="/dev/pts/0" COLUMNS="65" LINES="7"]
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7m./scenario.sh up[27m[C[C[C[C[C[C[C[C[C[C[C[C[C./scenario.sh up
+[?2004lbash: ./scenario.sh: Permission denied
+[?2004h[0;32m@chakradharreddy8790 [1;31m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mchmod +x scenario.sh[27m[C[C[C[C[C[C[C[C[C[C[C[C[Cchmod +x scenario.sh
+[?2004l[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mls -l scenario.sh[27m[C[C[C[C[C[C[C[C[C[C[C[C[Cls -l scenario.sh
+[?2004l-rwxrwxrwx 1 codespace codespace 4882 Dec  4 13:05 [0m[01;32mscenario.sh[0m
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7m./scenario.sh up[27m[C[C[C[C[C[C[C[C[C[C[C[C[C./scenario.sh up
+[?2004l==> applying cluster environment (cluster-state/)
+namespace/debug-lab created
+Error from server (NotFound): error when creating "cluster-state/limits.yaml": namespaces "debug-lab" not found
+==> installing the broken chart
+Release "debug-lab" does not exist. Installing it now.
+Error: server-side apply failed for object debug-lab/migrate batch/v1, Kind=Job: Job.batch "migrate" is invalid: spec.template.spec.restartPolicy: Required value: valid values: "OnFailure", "Never"
+
+[2mhelm reported an error. That is not your machine misbehaving —[0m
+[2mit is part of the exercise. Read the error; it is evidence.[0m
+
+Lab is (partially) installed. Investigate with kubectl, fix the chart,
+re-run './scenario.sh up' to apply your fixes, and './scenario.sh verify'
+to check progress.
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7msed -n '1,160p' broken-chart/templates/migrate-job.y[27m[7ma[27m[7mml[27m[A[C[C[C[C[C[C[C[C[C[Csed -n '1,160p' broken-chart/templates/migrate-job.yaml
+[?2004l{{- if .Values.migrate.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  labels:
+    app: migrate
+    {{- include "lab.labels" . | nindent 4 }}
+spec:
+  backoffLimit: {{ .Values.migrate.backoffLimit }}
+  template:
+    metadata:
+      labels:
+        app: migrate
+    spec:
+      restartPolicy: Always
+      containers:
+        - name: migrate
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: APP_MODE
+              value: "migrate"
+            - name: APP_NAME
+              value: "migrate"
+            - name: VERSION
+              value: "2.0.0"
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+{{- end }}
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7msed -i 's/restartPolicy: Always/restartPolicy: Never[27m[7m/[27m[7m' broken-chart/templates/migrate-job.yaml[27m[A[C[C[C[C[C[C[C[C[C[C[C[C[Csed -i 's/restartPolicy: Always/restartPolicy: Never/' broken-chart/templates/migrate-job.yaml
+[?2004l[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mgrep -n "restartPolicy" broken-chart/templates/migra[27m[7mt[27m[7me-job.yaml[27m[A[C[Cgrep -n "restartPolicy" broken-chart/templates/migrate-job.yaml
+[?2004l[32m[K16[m[K[36m[K:[m[K      [01;31m[KrestartPolicy[m[K: Never
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7m./scenario.sh up[27m[C[C[C[C[C[C[C[C[C[C[C[C[C./scenario.sh up
+[?2004l==> applying cluster environment (cluster-state/)
+limitrange/debug-lab-guardrails created
+namespace/debug-lab unchanged
+==> installing the broken chart
+Release "debug-lab" has been upgraded. Happy Helming!
+NAME: debug-lab
+LAST DEPLOYED: Fri Dec  4 13:08:36 2026
+NAMESPACE: [36mdebug-lab[0m
+STATUS: [32mdeployed[0m
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+NOTES:
+debug-lab installed into namespace debug-lab.
+
+Goal state:
+  * migrate Job: Completed
+  * backend, gateway, worker, reporter, metrics: all pods Running and 1/1 Ready
+  * gateway /status reports {"self":"ok","backend":"ok",...}
+
+Check your progress at any time:
+  ./scenario.sh verify
+
+Lab is (partially) installed. Investigate with kubectl, fix the chart,
+re-run './scenario.sh up' to apply your fixes, and './scenario.sh verify'
+to check progress.
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7m./scenario.sh verify[27m[C[C[C[C[C[C[C[C[C[C[C[C[C./scenario.sh verify
+[?2004l==> verifying goal state in namespace debug-lab
+  [31mFAIL[0m  migrate Job has not completed (does it exist? did the chart even install cleanly?)
+  [31mFAIL[0m  deployment backend: 0/1 ready
+  [31mFAIL[0m  deployment gateway: 0/1 ready
+  [31mFAIL[0m  deployment worker: 0/1 ready
+  [31mFAIL[0m  deployment reporter: 0/1 ready
+  [31mFAIL[0m  deployment metrics: 0/1 ready
+  [32mPASS[0m  no pods in CrashLoopBackOff
+  [31mFAIL[0m  ServiceAccount debug-lab/reporter cannot list pods
+  [31mFAIL[0m  backend does not answer on http://backend:8080/healthz
+  [31mFAIL[0m  gateway /status does not report backend=ok
+  [31mFAIL[0m  reporter /report does not return a pod count
+
+[31m10 check(s) failing[0m, 1 passing. Keep digging — every failure is a symptom.
+[?2004h[0;32m@chakradharreddy8790 [1;31m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mkubectl get pods -n debug-lab -o wide[27m[C[C[C[C[C[C[C[C[C[C[C[C[Ckubectl get pods -n debug-lab -o wide
+[?2004lNAME                        READY   STATUS                       RESTARTS   AGE     IP            NODE                 NOMINATED NODE   READINESS GATES
+backend-7948fd6b4b-lntfh    0/1     CreateContainerConfigError   0          2m55s   10.244.0.11   demo-control-plane   <none>           <none>
+gateway-5cbdcd4bf8-spcls    0/1     CreateContainerConfigError   0          2m55s   10.244.0.10   demo-control-plane   <none>           <none>
+metrics-547dccf75-tq6v9     0/1     Pending                      0          2m55s   <none>        <none>               <none>           <none>
+migrate-bzqs4               0/1     CreateContainerConfigError   0          81s     10.244.0.14   demo-control-plane   <none>           <none>
+reporter-6f8bff6b8d-x6g6b   0/1     CreateContainerConfigError   0          2m55s   10.244.0.13   demo-control-plane   <none>           <none>
+worker-5fcd6b9b6b-z46tj     0/1     CreateContainerConfigError   0          2m55s   10.244.0.12   demo-control-plane   <none>           <none>
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mkubectl get pods -n debug-lab[27m[C[C[C[C[C[C[C[C[C[C[C[C[Ckubectl get pods -n debug-lab
+[?2004lNAME                        READY   STATUS                       RESTARTS   AGE
+backend-7948fd6b4b-lntfh    0/1     CreateContainerConfigError   0          3m17s
+gateway-5cbdcd4bf8-spcls    0/1     CreateContainerConfigError   0          3m17s
+metrics-547dccf75-tq6v9     0/1     Pending                      0          3m17s
+migrate-bzqs4               0/1     CreateContainerConfigError   0          103s
+reporter-6f8bff6b8d-x6g6b   0/1     CreateContainerConfigError   0          3m17s
+worker-5fcd6b9b6b-z46tj     0/1     CreateContainerConfigError   0          3m17s
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mkubectl describe pod backend-7948fd6b4b-lntfh -n deb[27m[7mu[27m[7mg-lab[27m[A[C[C[C[C[C[C[Ckubectl describe pod backend-7948fd6b4b-lntfh -n debug-lab
+[?2004lName:             backend-7948fd6b4b-lntfh
+Namespace:        debug-lab
+Priority:         0
+Service Account:  default
+Node:             demo-control-plane/172.18.0.2
+Start Time:       Fri, 04 Dec 2026 13:07:03 +0000
+Labels:           app=backend
+                  app.kubernetes.io/managed-by=Helm
+                  app.kubernetes.io/part-of=eb-debug-lab
+                  helm.sh/chart=debug-lab-2.0.0
+                  pod-template-hash=7948fd6b4b
+Annotations:      <none>
+Status:           Pending
+IP:               10.244.0.11
+IPs:
+  IP:           10.244.0.11
+Controlled By:  ReplicaSet/backend-7948fd6b4b
+Containers:
+  backend:
+    Container ID:   
+    Image:          docker.io/ebinterview/eb-debug-app:1.0.1
+    Image ID:       
+    Port:           8080/TCP (http)
+    Host Port:      0/TCP (http)
+    State:          Waiting
+      Reason:       CreateContainerConfigError
+    Ready:          False
+    Restart Count:  0
+    Limits:
+      cpu:     200m
+      memory:  128Mi
+    Requests:
+      cpu:      50m
+      memory:   64Mi
+    Readiness:  http-get http://:8080/healthz delay=3s timeout=3s period=5s successThreshold=1 failureThreshold=3
+    Environment:
+      APP_MODE:  api
+      APP_NAME:  backend
+      VERSION:   2.0.0
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-c5hvp (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-c5hvp:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason     Age                  From               Message
+  ----     ------     ----                 ----               -------
+  Normal   Scheduled  3m34s                default-scheduler  Successfully assigned debug-lab/backend-7948fd6b4b-lntfh to demo-control-plane
+  Normal   Pulling    3m33s                kubelet            spec.containers{backend}: Pulling image "docker.io/ebinterview/eb-debug-app:1.0.1"
+  Normal   Pulled     3m28s                kubelet            spec.containers{backend}: Successfully pulled image "docker.io/ebinterview/eb-debug-app:1.0.1" in 1.155s (5.069s including waiting). Image size: 3279587 bytes.
+  Warning  Failed     9s (x17 over 3m28s)  kubelet            spec.containers{backend}: Error: container has runAsNonRoot and image has non-numeric user (nonroot), cannot verify user is non-root (pod: "backend-7948fd6b4b-lntfh_debug-lab(cb13b65a-dfb6-4a3a-a983-26b4c4407bf7)", container: backend)
+  Normal   Pulled     9s (x16 over 3m28s)  kubelet            spec.containers{backend}: Container image "docker.io/ebinterview/eb-debug-app:1.0.1" already present on machine and can be accessed by the pod
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mgrep -Rni -E 'runAsNonRoot|runAsUser' broken-chart[27m[C[C[C[C[C[C[C[C[C[C[C[C[Cgrep -Rni -E 'runAsNonRoot|runAsUser' broken-chart
+[?2004l[35m[Kbroken-chart/templates/gateway.yaml[m[K[36m[K:[m[K[32m[K39[m[K[36m[K:[m[K            [01;31m[KrunAsNonRoot[m[K: true
+[35m[Kbroken-chart/templates/backend.yaml[m[K[36m[K:[m[K[32m[K39[m[K[36m[K:[m[K            [01;31m[KrunAsNonRoot[m[K: true
+[35m[Kbroken-chart/templates/reporter.yaml[m[K[36m[K:[m[K[32m[K44[m[K[36m[K:[m[K            [01;31m[KrunAsNonRoot[m[K: true
+[35m[Kbroken-chart/templates/metrics.yaml[m[K[36m[K:[m[K[32m[K39[m[K[36m[K:[m[K            [01;31m[KrunAsNonRoot[m[K: true
+[35m[Kbroken-chart/templates/worker.yaml[m[K[36m[K:[m[K[32m[K39[m[K[36m[K:[m[K            [01;31m[KrunAsNonRoot[m[K: true
+[35m[Kbroken-chart/templates/migrate-job.yaml[m[K[36m[K:[m[K[32m[K29[m[K[36m[K:[m[K            [01;31m[KrunAsNonRoot[m[K: true
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mgrep -Rni -E '1000|10001|runAsUser|UID|nonroot' . ..[27m[7m/[27m[7mASSIGNMENT.md 2>/dev/null[27m[Agrep -Rni -E '1000|10001|runAsUser|UID|nonroot' . ../ASSIGNMENT.md 2>/dev/null
+[?2004l[35m[K./broken-chart/templates/gateway.yaml[m[K[36m[K:[m[K[32m[K39[m[K[36m[K:[m[K            runAs[01;31m[KNonRoot[m[K: true
+[35m[K./broken-chart/templates/backend.yaml[m[K[36m[K:[m[K[32m[K39[m[K[36m[K:[m[K            runAs[01;31m[KNonRoot[m[K: true
+[35m[K./broken-chart/templates/reporter.yaml[m[K[36m[K:[m[K[32m[K44[m[K[36m[K:[m[K            runAs[01;31m[KNonRoot[m[K: true
+[35m[K./broken-chart/templates/metrics.yaml[m[K[36m[K:[m[K[32m[K39[m[K[36m[K:[m[K            runAs[01;31m[KNonRoot[m[K: true
+[35m[K./broken-chart/templates/worker.yaml[m[K[36m[K:[m[K[32m[K39[m[K[36m[K:[m[K            runAs[01;31m[KNonRoot[m[K: true
+[35m[K./broken-chart/templates/migrate-job.yaml[m[K[36m[K:[m[K[32m[K29[m[K[36m[K:[m[K            runAs[01;31m[KNonRoot[m[K: true
+[35m[K./part4-session.log[m[K[36m[K:[m[K[32m[K50[m[K[36m[K:[m[K            runAs[01;31m[KNonRoot[m[K: true
+[35m[K./part4-session.log[m[K[36m[K:[m[K[32m[K190[m[K[36m[K:[m[K  Warning  Failed     9s (x17 over 3m28s)  kubelet            spec.containers{backend}: Error: container has runAs[01;31m[KNonRoot[m[K and image has non-numeric user ([01;31m[Knonroot[m[K), cannot verify user is non-root (pod: "backend-7948fd6b4b-lntfh_debug-lab(cb13b65a-dfb6-4a3a-a983-26b4c4407bf7)", container: backend)
+[35m[K./part4-session.log[m[K[36m[K:[m[K[32m[K192[m[K[36m[K:[m[K[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mgrep -Rni -E 'runAs[01;31m[KNonRoot[m[K|[01;31m[KrunAsUser[m[K' broken-chart[27m[C[C[C[C[C[C[C[C[C[C[C[C[Cgrep -Rni -E 'runAs[01;31m[KNonRoot[m[K|[01;31m[KrunAsUser[m[K' broken-chart
+[?2004h[0;32m@chakradharreddy8790 [1;31m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mdocker image inspect docker.io/ebinterview/eb-debug-[27m[7ma[27m[7mpp:1.0.1 --format '{{.Config.User}}'[27m[A[C[C[C[C[C[C[C[C[C[C[C[C[Cdocker image inspect docker.io/ebinterview/eb-debug-app:1.0.1 --format '{{.Config.User}}'
+[?2004l
+Error response from daemon: No such image: ebinterview/eb-debug-app:1.0.1
+[?2004h[0;32m@chakradharreddy8790 [1;31m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mdocker run --rm --entrypoint id docker.io/ebintervie[27m[7mw[27m[7m/eb-debug-app:1.0.1 [27m
+[A[A[C[C[C[C[C[C[C[C[C[C[C[C[Cdocker run --rm --entrypoint id docker.io/ebinterview/eb-debug-app:1.0.1
+[A
+[?2004lUnable to find image 'ebinterview/eb-debug-app:1.0.1' locally
+1.0.1: Pulling from ebinterview/eb-debug-app
+
+[1A[2Ka0a865287d07: Pulling fs layer [1B
+[1A[2Kad7fcb30079d: Pulling fs layer [1B
+[1A[2K2e4cf50eeb92: Pulling fs layer [1B
+[1A[2Kc36c4b61cfba: Pulling fs layer [1B
+[1A[2Ke1089d61b200: Pulling fs layer [1B
+[1A[2K0f8b424aa0b9: Pulling fs layer [1B
+[1A[2Kd557676654e5: Pulling fs layer [1B
+[1A[2Kd82bc7a76a83: Pulling fs layer [1B
+[1A[2K68e4cd60e60f: Pulling fs layer [1B
+[1A[2K0783a66ae749: Pulling fs layer [1B
+[1A[2Kefae86a3fb38: Pulling fs layer [1B
+[1A[2K6b72b81ed966: Pulling fs layer [1B
+[1A[2K6cdd517ba905: Pulling fs layer [1B[1A[2K6cdd517ba905: Download complete [1B[8A[2K0f8b424aa0b9: Download complete [8B[13A[2Ka0a865287d07: Downloading  2.552MB/2.552MB[13B[13A[2Ka0a865287d07: Download complete [13B[11A[2K2e4cf50eeb92: Download complete [11B[12A[2Kad7fcb30079d: Download complete [12B[11A[2K2e4cf50eeb92: Extracting 1 s[11B[12A[2Kad7fcb30079d: Pull complete [12B[10A[2Kc36c4b61cfba: Download complete [10B[11A[2K2e4cf50eeb92: Pull complete [11B[10A[2Kc36c4b61cfba: Extracting 1 s[10B[9A[2Ke1089d61b200: Download complete [9B[7A[2Kd557676654e5: Download complete [7B[10A[2Kc36c4b61cfba: Extracting 1 s[10B[4A[2K0783a66ae749: Downloading      84B/84B[4B[10A[2Kc36c4b61cfba: Extracting 1 s[10B[4A[2K0783a66ae749: Download complete [4B[3A[2Kefae86a3fb38: Download complete [3B[6A[2Kd82bc7a76a83: Download complete [6B[8A[2K0f8b424aa0b9: Pull complete [8B[10A[2Kc36c4b61cfba: Pull complete [10B[9A[2Ke1089d61b200: Pull complete [9B[7A[2Kd557676654e5: Extracting 1 s[7B[2A[2K6b72b81ed966: Download complete [2B[7A[2Kd557676654e5: Pull complete [7B[6A[2Kd82bc7a76a83: Pull complete [6B[5A[2K68e4cd60e60f: Download complete [5B[4A[2K0783a66ae749: Pull complete [4B[5A[2K68e4cd60e60f: Pull complete [5B[1A[2K6cdd517ba905: Pull complete [1B[13A[2Ka0a865287d07: Extracting 1 s[13B[3A[2Kefae86a3fb38: Pull complete [3B[2A[2K6b72b81ed966: Pull complete [2B[13A[2Ka0a865287d07: Pull complete [13BDigest: sha256:17f41698c10f5c18693339281b92d3cfef16d9fcffcad440a24e7ab19e05c443
+Status: Downloaded newer image for ebinterview/eb-debug-app:1.0.1
+docker: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: "id": executable file not found in $PATH
+
+Run 'docker run --help' for more information
+[?2004h[0;32m@chakradharreddy8790 [1;31m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mdocker image inspect docker.io/ebinterview/eb-debug-[27m[7ma[27m[7mpp:1.0.1 --format 'User={{.Config.User}}'[27m[A[C[C[C[C[C[C[C[C[C[C[C[C[Cdocker image inspect docker.io/ebinterview/eb-debug-app:1.0.1 --format 'User={{.Config.User}}'
+[?2004lUser=nonroot
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7msed -i '/runAsNonRoot: true/d' broken-chart/template[27m[7ms[27m[7m/{backend,gateway,worker,reporter,metrics,migrate-job}.yaml[27m[A[C[C[C[C[C[C[C[C[C[C[C[C[Csed -i '/runAsNonRoot: true/d' broken-chart/templates/{backend,gateway,worker,reporter,metrics,migrate-job}.yaml
+[?2004l[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mgrep -Rni "runAsNonRoot" broken-chart/templates || e[27m[7mc[27m[7mho "No runAsNonRoot entries remain"[27m[A[C[C[C[C[C[C[C[C[C[C[C[C[Cgrep -Rni "runAsNonRoot" broken-chart/templates || echo "No runAsNonRoot entries remain"
+[?2004lNo runAsNonRoot entries remain
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7m./scenario.sh up[27m[C[C[C[C[C[C[C[C[C[C[C[C[C./scenario.sh up
+[?2004l==> applying cluster environment (cluster-state/)
+limitrange/debug-lab-guardrails unchanged
+namespace/debug-lab unchanged
+==> installing the broken chart
+level=WARN msg="upgrade failed" name=debug-lab error="server-side apply failed for object debug-lab/migrate batch/v1, Kind=Job: Job.batch \"migrate\" is invalid: spec.template: Invalid value: {\"labels\":{\"app\":\"migrate\",\"batch.kubernetes.io/controller-uid\":\"2391554e-2524-4df2-b494-fc6733b66f03\",\"batch.kubernetes.io/job-name\":\"migrate\",\"controller-uid\":\"2391554e-2524-4df2-b494-fc6733b66f03\",\"job-name\":\"migrate\"},\"Spec\":{\"Volumes\":null,\"InitContainers\":null,\"Containers\":[{\"Name\":\"migrate\",\"Image\":\"docker.io/ebinterview/eb-debug-app:1.0.1\",\"Command\":null,\"Args\":null,\"WorkingDir\":\"\",\"Ports\":null,\"EnvFrom\":null,\"Env\":[{\"Name\":\"APP_MODE\",\"Value\":\"migrate\",\"ValueFrom\":null},{\"Name\":\"APP_NAME\",\"Value\":\"migrate\",\"ValueFrom\":null},{\"Name\":\"VERSION\",\"Value\":\"2.0.0\",\"ValueFrom\":null}],\"Resources\":{\"Limits\":{\"cpu\":\"200m\",\"memory\":\"128Mi\"},\"Requests\":{\"cpu\":\"50m\",\"memory\":\"64Mi\"},\"Claims\":null},\"ResizePolicy\":null,\"RestartPolicy\":null,\"RestartPolicyRules\":null,\"VolumeMounts\":null,\"VolumeDevices\":null,\"LivenessProbe\":null,\"ReadinessProbe\":null,\"StartupProbe\":null,\"Lifecycle\":null,\"TerminationMessagePath\":\"/dev/termination-log\",\"TerminationMessagePolicy\":\"File\",\"ImagePullPolicy\":\"IfNotPresent\",\"SecurityContext\":{\"Capabilities\":{\"Add\":null,\"Drop\":[\"ALL\"]},\"Privileged\":null,\"SELinuxOptions\":null,\"WindowsOptions\":null,\"RunAsUser\":null,\"RunAsGroup\":null,\"RunAsNonRoot\":null,\"ReadOnlyRootFilesystem\":true,\"AllowPrivilegeEscalation\":false,\"ProcMount\":null,\"SeccompProfile\":null,\"AppArmorProfile\":null},\"Stdin\":false,\"StdinOnce\":false,\"TTY\":false}],\"EphemeralContainers\":null,\"RestartPolicy\":\"Never\",\"TerminationGracePeriodSeconds\":30,\"ActiveDeadlineSeconds\":null,\"DNSPolicy\":\"ClusterFirst\",\"NodeSelector\":null,\"ServiceAccountName\":\"\",\"DeprecatedServiceAccount\":\"\",\"AutomountServiceAccountToken\":null,\"NodeName\":\"\",\"HostNetwork\":false,\"HostPID\":false,\"HostIPC\":false,\"ShareProcessNamespace\":null,\"SecurityContext\":{\"SELinuxOptions\":null,\"WindowsOptions\":null,\"RunAsUser\":null,\"RunAsGroup\":null,\"RunAsNonRoot\":null,\"SupplementalGroups\":null,\"SupplementalGroupsPolicy\":null,\"FSGroup\":null,\"Sysctls\":null,\"FSGroupChangePolicy\":null,\"SeccompProfile\":null,\"AppArmorProfile\":null,\"SELinuxChangePolicy\":null},\"ImagePullSecrets\":null,\"Hostname\":\"\",\"Subdomain\":\"\",\"Affinity\":null,\"SchedulerName\":\"default-scheduler\",\"Tolerations\":null,\"HostAliases\":null,\"PriorityClassName\":\"\",\"Priority\":null,\"DNSConfig\":null,\"ReadinessGates\":null,\"RuntimeClassName\":null,\"EnableServiceLinks\":null,\"PreemptionPolicy\":null,\"Overhead\":null,\"TopologySpreadConstraints\":null,\"SetHostnameAsFQDN\":null,\"OS\":null,\"HostUsers\":null,\"SchedulingGates\":null,\"ResourceClaims\":null,\"Resources\":null,\"HostnameOverride\":null,\"SchedulingGroup\":null,\"EvictionResponders\":null}}: field is immutable"
+Error: UPGRADE FAILED: server-side apply failed for object debug-lab/migrate batch/v1, Kind=Job: Job.batch "migrate" is invalid: spec.template: Invalid value: {"labels":{"app":"migrate","batch.kubernetes.io/controller-uid":"2391554e-2524-4df2-b494-fc6733b66f03","batch.kubernetes.io/job-name":"migrate","controller-uid":"2391554e-2524-4df2-b494-fc6733b66f03","job-name":"migrate"},"Spec":{"Volumes":null,"InitContainers":null,"Containers":[{"Name":"migrate","Image":"docker.io/ebinterview/eb-debug-app:1.0.1","Command":null,"Args":null,"WorkingDir":"","Ports":null,"EnvFrom":null,"Env":[{"Name":"APP_MODE","Value":"migrate","ValueFrom":null},{"Name":"APP_NAME","Value":"migrate","ValueFrom":null},{"Name":"VERSION","Value":"2.0.0","ValueFrom":null}],"Resources":{"Limits":{"cpu":"200m","memory":"128Mi"},"Requests":{"cpu":"50m","memory":"64Mi"},"Claims":null},"ResizePolicy":null,"RestartPolicy":null,"RestartPolicyRules":null,"VolumeMounts":null,"VolumeDevices":null,"LivenessProbe":null,"ReadinessProbe":null,"StartupProbe":null,"Lifecycle":null,"TerminationMessagePath":"/dev/termination-log","TerminationMessagePolicy":"File","ImagePullPolicy":"IfNotPresent","SecurityContext":{"Capabilities":{"Add":null,"Drop":["ALL"]},"Privileged":null,"SELinuxOptions":null,"WindowsOptions":null,"RunAsUser":null,"RunAsGroup":null,"RunAsNonRoot":null,"ReadOnlyRootFilesystem":true,"AllowPrivilegeEscalation":false,"ProcMount":null,"SeccompProfile":null,"AppArmorProfile":null},"Stdin":false,"StdinOnce":false,"TTY":false}],"EphemeralContainers":null,"RestartPolicy":"Never","TerminationGracePeriodSeconds":30,"ActiveDeadlineSeconds":null,"DNSPolicy":"ClusterFirst","NodeSelector":null,"ServiceAccountName":"","DeprecatedServiceAccount":"","AutomountServiceAccountToken":null,"NodeName":"","HostNetwork":false,"HostPID":false,"HostIPC":false,"ShareProcessNamespace":null,"SecurityContext":{"SELinuxOptions":null,"WindowsOptions":null,"RunAsUser":null,"RunAsGroup":null,"RunAsNonRoot":null,"SupplementalGroups":null,"SupplementalGroupsPolicy":null,"FSGroup":null,"Sysctls":null,"FSGroupChangePolicy":null,"SeccompProfile":null,"AppArmorProfile":null,"SELinuxChangePolicy":null},"ImagePullSecrets":null,"Hostname":"","Subdomain":"","Affinity":null,"SchedulerName":"default-scheduler","Tolerations":null,"HostAliases":null,"PriorityClassName":"","Priority":null,"DNSConfig":null,"ReadinessGates":null,"RuntimeClassName":null,"EnableServiceLinks":null,"PreemptionPolicy":null,"Overhead":null,"TopologySpreadConstraints":null,"SetHostnameAsFQDN":null,"OS":null,"HostUsers":null,"SchedulingGates":null,"ResourceClaims":null,"Resources":null,"HostnameOverride":null,"SchedulingGroup":null,"EvictionResponders":null}}: field is immutable
+
+[2mhelm reported an error. That is not your machine misbehaving —[0m
+[2mit is part of the exercise. Read the error; it is evidence.[0m
+
+Lab is (partially) installed. Investigate with kubectl, fix the chart,
+re-run './scenario.sh up' to apply your fixes, and './scenario.sh verify'
+to check progress.
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [K[A[K[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [K[A[K[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [K[A[K[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mkubectl delete job migrate -n debug-lab[27m[C[C[C[C[C[C[C[C[C[C[C[C[Ckubectl delete job migrate -n debug-lab
+[?2004ljob.batch "migrate" deleted from debug-lab namespace
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7m./scenario.sh up[27m[C[C[C[C[C[C[C[C[C[C[C[C[C./scenario.sh up
+[?2004l==> applying cluster environment (cluster-state/)
+limitrange/debug-lab-guardrails unchanged
+namespace/debug-lab unchanged
+==> installing the broken chart
+Release "debug-lab" has been upgraded. Happy Helming!
+NAME: debug-lab
+LAST DEPLOYED: Fri Dec  4 13:14:33 2026
+NAMESPACE: [36mdebug-lab[0m
+STATUS: [32mdeployed[0m
+REVISION: 4
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+NOTES:
+debug-lab installed into namespace debug-lab.
+
+Goal state:
+  * migrate Job: Completed
+  * backend, gateway, worker, reporter, metrics: all pods Running and 1/1 Ready
+  * gateway /status reports {"self":"ok","backend":"ok",...}
+
+Check your progress at any time:
+  ./scenario.sh verify
+
+Lab is (partially) installed. Investigate with kubectl, fix the chart,
+re-run './scenario.sh up' to apply your fixes, and './scenario.sh verify'
+to check progress.
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mkubectl get pods -n debug-lab[27m[C[C[C[C[C[C[C[C[C[C[C[C[Ckubectl get pods -n debug-lab
+[?2004lNAME                        READY   STATUS                       RESTARTS      AGE
+backend-7679c75cd7-8wk4w    0/1     Running                      0             67s
+backend-7948fd6b4b-lntfh    0/1     CreateContainerConfigError   0             7m52s
+gateway-5cbdcd4bf8-spcls    0/1     CreateContainerConfigError   0             7m52s
+gateway-6dfcb45899-66cwc    0/1     Running                      0             67s
+metrics-547dccf75-tq6v9     0/1     Pending                      0             7m52s
+migrate-2mdlc               0/1     Completed                    0             22s
+reporter-6f8bff6b8d-x6g6b   0/1     CreateContainerConfigError   0             7m52s
+reporter-7b88d79549-59zt8   0/1     Running                      0             67s
+worker-5fcd6b9b6b-z46tj     0/1     CreateContainerConfigError   0             7m52s
+worker-6f6b95dd95-k9mjl     0/1     CrashLoopBackOff             3 (29s ago)   67s
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mkubectl logs worker-6f6b95dd95-k9mjl -n debug-lab --[27m[7mp[27m[7mrevious[27m[A[C[C[C[C[Ckubectl logs worker-6f6b95dd95-k9mjl -n debug-lab --previous
+[?2004l2026/12/04 13:15:11 FATAL: worker could not initialise its cache: mkdir /var/cache/app: read-only file system — the process needs a writable directory at /var/cache/app (mount a volume there, or set CACHE_DIR)
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mcat broken-chart/templates/worker.yaml[27m[C[C[C[C[C[C[C[C[C[C[C[C[Ccat broken-chart/templates/worker.yaml
+[?2004lapiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    app: worker
+    {{- include "lab.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+        {{- include "lab.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: worker
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.common.port }}
+          env:
+            {{- range $name, $value := .Values.worker.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.common.port }}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ python3 - <<'PY'
+from pathlib import Path
+
+p = Path("broken-chart/templates/worker.yaml")
+s = p.read_text()
+
+s = s.replace(
+"""    securityContext:
+      readOnlyRootFilesystem: true""",
+"""    volumeMounts:
+      - name: cache
+        mountPath: /var/cache/app
+[7m    securityContext:[27m
+[7m      readOnlyRootFilesystem: true"""[27m
+[7m)[27m[7ms = s.replace([27m[7m"""    resources:[27m[7m{{- toYaml .Values.worker.resources | nindent 12 }}""",[27m[7m"""    resources:[27m[7m{{- toYaml .Values.worker.resources | nindent 12 }}[27m[7m  volumes:[27m[7m    - name: cache[27m[7m      emptyDir: {}"""[27m[7m)[27m[7mp.write_text(s)[27m[7mPY[27m[A[A    securityContext:
+      readOnlyRootFilesystem: true"""
+)s = s.replace("""    resources:{{- toYaml .Values.worker.resources | nindent 12 }}""","""    resources:{{- toYaml .Values.worker.resources | nindent 12 }}  volumes:    - name: cache      emptyDir: {}""")p.write_text(s)PY
+[?2004l[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mcat broken-chart/templates/worker.yaml[27m[C[C[C[C[C[C[C[C[C[C[C[C[Ccat broken-chart/templates/worker.yaml
+[?2004lapiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    app: worker
+    {{- include "lab.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+        {{- include "lab.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: worker
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.common.port }}
+          env:
+            {{- range $name, $value := .Values.worker.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.common.port }}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7msed -i '/securityContext:/i\        volumeMounts:\n [27m[7m [27m[7m      - name: cache\n          mountPath: /var/cache/app' broken[27m[7m-[27m[7mchart/templates/worker.yaml[27m[A[A[C[C[C[C[C[C[C[C[C[C[C[C[Csed -i '/securityContext:/i\        volumeMounts:\n        - name: cache\n          mountPath: /var/cache/app' broken-chart/templates/worker.yaml
+[?2004l[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mcat >> broken-chart/templates/worker.yaml <<'EOF'[27m
+[7m      volumes:[27m
+[7m      - name: cache[27m
+[7m        emptyDir: {}[27m
+[7mEOF[27m[A[A[A[A[C[C[C[C[C[C[C[C[C[Ccat >> broken-chart/templates/worker.yaml <<'EOF'
+      volumes:
+      - name: cache
+        emptyDir: {}
+EOF
+[?2004l[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mtail -25 broken-chart/templates/worker.yaml[27m[C[C[C[C[C[C[C[C[C[C[C[C[Ctail -25 broken-chart/templates/worker.yaml
+[?2004l          env:
+            {{- range $name, $value := .Values.worker.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.common.port }}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+        volumeMounts:
+        - name: cache
+          mountPath: /var/cache/app
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+      volumes:
+      - name: cache
+        emptyDir: {}
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mhelm template debug-lab ./broken-chart >/tmp/lab-ren[27m[7md[27m[7mered.yaml && echo "HELM RENDER PASS"[27m[A[C[C[C[C[C[C[C[C[C[C[C[C[Chelm template debug-lab ./broken-chart >/tmp/lab-rendered.yaml && echo "HELM RENDER PASS"
+[?2004lError: YAML parse error on debug-lab/templates/worker.yaml: error converting YAML to JSON: yaml: line 43: did not find expected '-' indicator
+
+Use --debug flag to render out invalid YAML
+[?2004h[0;32m@chakradharreddy8790 [1;31m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mgit checkout HEAD -- broken-chart/templates/worker.y[27m[7ma[27m[7mml[27m[A[C[C[C[C[C[C[C[C[C[Cgit checkout HEAD -- broken-chart/templates/worker.yaml
+[?2004l[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7msed -i '/runAsNonRoot: true/d' broken-chart/template[27m[7ms[27m[7m/worker.yaml[27m[Ased -i '/runAsNonRoot: true/d' broken-chart/templates/worker.yaml
+[?2004l[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mtail -25 broken-chart/templates/worker.yaml[27m[C[C[C[C[C[C[C[C[C[C[C[C[Ctail -25 broken-chart/templates/worker.yaml
+[?2004l        - name: worker
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.common.port }}
+          env:
+            {{- range $name, $value := .Values.worker.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.common.port }}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mnl -ba broken-chart/templates/worker.yaml[27m[C[C[C[C[C[C[C[C[C[C[C[C[Cnl -ba broken-chart/templates/worker.yaml
+[?2004l     1	apiVersion: apps/v1
+     2	kind: Deployment
+     3	metadata:
+     4	  name: worker
+     5	  labels:
+     6	    app: worker
+     7	    {{- include "lab.labels" . | nindent 4 }}
+     8	spec:
+     9	  replicas: {{ .Values.worker.replicas }}
+    10	  selector:
+    11	    matchLabels:
+    12	      app: worker
+    13	  template:
+    14	    metadata:
+    15	      labels:
+    16	        app: worker
+    17	        {{- include "lab.labels" . | nindent 8 }}
+    18	    spec:
+    19	      containers:
+    20	        - name: worker
+    21	          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+    22	          imagePullPolicy: {{ .Values.image.pullPolicy }}
+    23	          ports:
+    24	            - name: http
+    25	              containerPort: {{ .Values.common.port }}
+    26	          env:
+    27	            {{- range $name, $value := .Values.worker.env }}
+    28	            - name: {{ $name }}
+    29	              value: {{ $value | quote }}
+    30	            {{- end }}
+    31	          readinessProbe:
+    32	            httpGet:
+    33	              path: /healthz
+    34	              port: {{ .Values.common.port }}
+    35	            initialDelaySeconds: 3
+    36	            periodSeconds: 5
+    37	            timeoutSeconds: 3
+    38	          securityContext:
+    39	            readOnlyRootFilesystem: true
+    40	            allowPrivilegeEscalation: false
+    41	            capabilities:
+    42	              drop: ["ALL"]
+    43	          resources:
+    44	            {{- toYaml .Values.worker.resources | nindent 12 }}
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7msed -i '38i\        volumeMounts:\n        - name: c[27m[7ma[27m[7mche\n          mountPath: /var/cache/app' broken-chart/templates[27m[7m/[27m[7mworker.yaml[27m[A[A[Csed -i '38i\        volumeMounts:\n        - name: cache\n          mountPath: /var/cache/app' broken-chart/templates/worker.yaml
+[?2004l[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mnl -ba broken-chart/templates/worker.yaml | sed -n '[27m[7m3[27m[7m0,50p'[27m[A[C[C[C[C[C[Cnl -ba broken-chart/templates/worker.yaml | sed -n '30,50p'
+[?2004l    30	            {{- end }}
+    31	          readinessProbe:
+    32	            httpGet:
+    33	              path: /healthz
+    34	              port: {{ .Values.common.port }}
+    35	            initialDelaySeconds: 3
+    36	            periodSeconds: 5
+    37	            timeoutSeconds: 3
+    38	        volumeMounts:
+    39	        - name: cache
+    40	          mountPath: /var/cache/app
+    41	          securityContext:
+    42	            readOnlyRootFilesystem: true
+    43	            allowPrivilegeEscalation: false
+    44	            capabilities:
+    45	              drop: ["ALL"]
+    46	          resources:
+    47	            {{- toYaml .Values.worker.resources | nindent 12 }}
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mhelm template debug-lab ./broken-chart >/tmp/lab-ren[27m[7md[27m[7mered.yaml && echo "HELM RENDER PASS"[27m[A[C[C[C[C[C[C[C[C[C[C[C[C[Chelm template debug-lab ./broken-chart >/tmp/lab-rendered.yaml && echo "HELM RENDER PASS"
+[?2004lError: YAML parse error on debug-lab/templates/worker.yaml: error converting YAML to JSON: yaml: line 43: did not find expected '-' indicator
+
+Use --debug flag to render out invalid YAML
+[?2004h[0;32m@chakradharreddy8790 [1;31m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mgit checkout HEAD -- broken-chart/templates/worker.y[27m[7ma[27m[7mml[27m[A[C[C[C[C[C[C[C[C[C[Cgit checkout HEAD -- broken-chart/templates/worker.yaml
+[?2004l[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7msed -i '/runAsNonRoot: true/d' broken-chart/template[27m[7ms[27m[7m/worker.yaml[27m[Ased -i '/runAsNonRoot: true/d' broken-chart/templates/worker.yaml
+[?2004l[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mgrep -n -A15 '^worker:' broken-chart/values.yaml[27m[C[C[C[C[C[C[C[C[C[C[C[C[Cgrep -n -A15 '^worker:' broken-chart/values.yaml
+[?2004l[32m[K47[m[K[36m[K:[m[K[01;31m[Kworker:[m[K
+[32m[K48[m[K[36m[K-[m[K  replicas: 1
+[32m[K49[m[K[36m[K-[m[K  env:
+[32m[K50[m[K[36m[K-[m[K    APP_MODE: "worker"
+[32m[K51[m[K[36m[K-[m[K    APP_NAME: "worker"
+[32m[K52[m[K[36m[K-[m[K    VERSION: "2.0.0"
+[32m[K53[m[K[36m[K-[m[K  resources:
+[32m[K54[m[K[36m[K-[m[K    requests:
+[32m[K55[m[K[36m[K-[m[K      cpu: "50m"
+[32m[K56[m[K[36m[K-[m[K      memory: "64Mi"
+[32m[K57[m[K[36m[K-[m[K    limits:
+[32m[K58[m[K[36m[K-[m[K      cpu: "200m"
+[32m[K59[m[K[36m[K-[m[K      memory: "128Mi"
+[32m[K60[m[K[36m[K-[m[K
+[32m[K61[m[K[36m[K-[m[Kreporter:
+[32m[K62[m[K[36m[K-[m[K  replicas: 1
+[?2004h[0;32m@chakradharreddy8790 [0m➜ [1;34m/workspaces/enterprisebot-devops-takehome/lab [0;36m([1;31mmain[0;36m) [0m$ [7mdocker run --rm --entrypoint /bin/sh docker.io/ebint[27m[7me[27m[7mrview/eb-debug-app:1.0.1 -c 'touch /tmp/test && echo TMP_WRITABL[27m[7mE[27m[7m'[27m[A[A[C[C[C[C[C[C[C[C[C[C[Cdocker run --rm --entrypoint /bin/sh docker.io/ebinterview/eb-debug-app:1.0.1 -c 'touch /tmp/test && echo TMP_WRITABLE'
+[?2004ldocker: Error response from daemon: failed to create task for container: failed to create shim task: OCI
